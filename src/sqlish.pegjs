@@ -2,7 +2,7 @@ Expression
    = tokens:Token*
 
 Token
-  = LeftParenthesis / RightParenthesis / Whitespace / Keyword / Parameter / CollapsedColumns / GenericToken
+  = LeftParenthesis / RightParenthesis / Whitespace / LineComment / Keyword / Parameter / CollapsedColumns / GenericToken
 
 LeftParenthesis
   = "(" { return { type: 'LeftParenthesis', content: '(' } }
@@ -34,6 +34,12 @@ CollapsedColumns
 
 Whitespace
   = Whitespace:[\n\t\r ]+ { return { type: 'Whitespace', content: Whitespace.join("") } }
+
+// SQL line comments run from `--` to the end of the line. The line break is
+// intentionally left unconsumed so it is tokenized as whitespace and the
+// formatter can preserve the line boundary.
+LineComment
+  = LineComment:$("--" [^\r\n]*) { return { type: 'LineComment', content: LineComment } }
 
 // \u00A0-\uFFFF is the entire Unicode BMP _including_ surrogate pairs and
 // unassigned code points, which aren't parse-able naively. A more precise

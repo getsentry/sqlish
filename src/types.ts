@@ -3,6 +3,7 @@ export interface Token {
     | 'LeftParenthesis'
     | 'RightParenthesis'
     | 'Whitespace'
+    | 'LineComment'
     | 'Keyword'
     | 'Parameter'
     | 'CollapsedColumns'

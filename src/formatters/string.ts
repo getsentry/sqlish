@@ -11,6 +11,7 @@ export function string(tokens: Token[], options: Options = {}): string {
   let precedingNonWhitespaceToken: Token | undefined = undefined;
   let parenthesisLevel = 0; // Tracks the current parenthesis nesting level
   const indentationLevels: number[] = []; // Tracks the parenthesis nesting levels at which we've incremented the indentation
+  let afterLineComment = false; // The whitespace after a line comment is just its terminating newline
 
   function contentize(token: Token): void {
     if (Array.isArray(token.content)) {
@@ -49,18 +50,32 @@ export function string(tokens: Token[], options: Options = {}): string {
     }
 
     if (typeof token.content === 'string') {
-      if (token.type === 'Keyword' && NEWLINE_KEYWORDS.has(token.content)) {
+      if (token.type === 'LineComment') {
+        // Emit the comment verbatim and always end the line so following
+        // tokens cannot become part of it.
+        accumulator.add(token.content);
+        accumulator.break();
+        afterLineComment = true;
+      } else if (token.type === 'Keyword' && NEWLINE_KEYWORDS.has(token.content)) {
+        afterLineComment = false;
+
         if (!accumulator.lastLine.isEmpty) {
           accumulator.break();
         }
 
         accumulator.add(token.content);
       } else if (token.type === 'Whitespace') {
-        // Convert all whitespace to single spaces
-        accumulator.space();
+        if (afterLineComment) {
+          // The line break after a comment has already been emitted.
+          afterLineComment = false;
+        } else {
+          // Convert all whitespace to single spaces
+          accumulator.space();
+        }
       } else if (['LeftParenthesis', 'RightParenthesis'].includes(token.type)) {
         // Parenthesis contents are appended above, so we can skip them here
       } else {
+        afterLineComment = false;
         accumulator.add(token.content);
       }
     }
