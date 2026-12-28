@@ -24,6 +24,23 @@ describe('SQLishFormatter', () => {
       `);
     });
 
+    it('Preserves SQL line comments and their line boundary', () => {
+      expect(formatter.toString('SELECT a, -- first\n  b\nFROM t')).toBe(
+        'SELECT a, -- first\nb\nFROM t',
+      );
+      expect(formatter.toString('SELECT id -- loaded from cache\nFROM users WHERE id = %s')).toBe(
+        'SELECT id -- loaded from cache\nFROM users\nWHERE id = %s',
+      );
+      expect(formatter.toString('SELECT id -- primary key\nFROM users WHERE id = %s')).toBe(
+        'SELECT id -- primary key\nFROM users\nWHERE id = %s',
+      );
+    });
+
+    it('Keeps comment-only and unterminated line comments intact', () => {
+      expect(formatter.toString('-- select from where')).toBe('-- select from where');
+      expect(formatter.toString('SELECT a -- from b')).toBe('SELECT a -- from b');
+    });
+
     it('Adds newlines for keywords in INSERTs', () => {
       expect(formatter.toString('INSERT INTO users (id, name) VALUES (:c0, :c1) RETURNING *'))
         .toMatchInlineSnapshot(`
